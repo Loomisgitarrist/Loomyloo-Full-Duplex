@@ -40,6 +40,8 @@ import {
   sanitiseActions, defaults, VOICES, LIMITS
 } from './src/session.mjs';
 import { buildVocabulary, parseMarks, splitIncomplete } from './src/bracket.mjs';
+import { readPrompt, listPrompts, isValidPromptName } from './src/prompts.mjs';
+import { extractAnswerSdp, extractSessionId } from './src/protocol.mjs';
 
 const OPENAI_LIVE_SESSIONS_URL = 'https://api.openai.com/v1/live/sessions';
 const PORT = Number(process.env.PORT || 8080);
@@ -153,16 +155,22 @@ app.get('/api/live/config', (req, res) => {
 app.post('/api/live/instructions', (req, res) => {
   const body = req.body || {};
   const { actions, dropped } = sanitiseActions(body.actions);
+  const prompt = loadPrompt(body, body.promptFile);
+  if (prompt.error) {
+    return res.status(400).json({ success: false, error: prompt.error, ...(prompt.available ? { available: prompt.available } : {}) });
+  }
   const ctx = {
     page: body.page,
     language: body.language,
     actions,
     context: body.context,
     persona: body.persona,
-    extraInstructions: body.extraInstructions
+    extraInstructions: body.extraInstructions,
+    promptTemplate: prompt.template
   };
   res.json({
     success: true,
+    promptFile: body.promptFile || null,
     actions: actions.map((a) => ({ name: a.name, target: a.target, value: a.value })),
     dropped,
     instructions: buildInstructions(ctx),
@@ -173,13 +181,18 @@ app.post('/api/live/instructions', (req, res) => {
 });
 
 // ---------------------------------------------------------------- SDP exchange
-function extractAnswerSdp(data) {
-  if (!data) return null;
-  if (typeof data.sdp === 'string' && data.sdp.trim()) return data.sdp;
-  if (data.answer && typeof data.answer.sdp === 'string') return data.answer.sdp;
-  if (data.data && typeof data.data.sdp === 'string') return data.data.sdp;
-  if (typeof data.answerSdp === 'string') return data.answerSdp;
-  return null;
+/** Load the page's text-file prompt, or explain why it could not be used. */
+function loadPrompt(ctx, name) {
+  if (!name) return { template: null, error: null };
+  if (!isValidPromptName(name)) {
+    return { template: null, error: `"${name}" is not a valid prompt name (lowercase letters, digits, - and _).` };
+  }
+  const text = readPrompt(name);
+  if (!text) {
+    const available = listPrompts().map((p) => p.name);
+    return { template: null, error: `No prompt file "${name}.txt" on this server.`, available };
+  }
+  return { template: text, error: null };
 }
 
 app.post('/api/live/session', async (req, res) => {
@@ -220,13 +233,23 @@ app.post('/api/live/session', async (req, res) => {
     voice = body.voice.trim();
   }
 
+  const prompt = loadPrompt(body, body.promptFile);
+  if (prompt.error) {
+    return res.status(400).json({
+      success: false,
+      error: prompt.error,
+      ...(prompt.available ? { available: prompt.available } : {})
+    });
+  }
+
   const ctx = {
     page: body.page,
     language: body.language,
     actions,
     context: body.context,
     persona: body.persona,
-    extraInstructions: body.extraInstructions
+    extraInstructions: body.extraInstructions,
+    promptTemplate: prompt.template
   };
 
   const sessionConfig = {
@@ -297,7 +320,8 @@ app.post('/api/live/session', async (req, res) => {
       fullDuplex: true,
       sdp: answerSdp,
       answerSdp,
-      sessionId: (data && data.session && data.session.id) || (data && data.id) || null,
+      sessionId: extractSessionId(data),
+      promptFile: body.promptFile || null,
       model: liveModel,
       backendModel,
       voice: typeof voice === 'string' ? voice : voice.id,
@@ -314,6 +338,20 @@ app.post('/api/live/session', async (req, res) => {
       message: String(error && error.message ? error.message : error)
     });
   }
+});
+
+// ---------------------------------------------------------------- prompt files
+app.get('/api/live/prompts', (req, res) => {
+  res.json({ success: true, dir: 'prompts/', prompts: listPrompts() });
+});
+
+app.get('/api/live/prompts/:name', (req, res) => {
+  const text = readPrompt(req.params.name);
+  if (text === null) {
+    return res.status(404).json({ success: false, error: 'No such prompt file.', available: listPrompts().map((p) => p.name) });
+  }
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  res.send(text);
 });
 
 // ---------------------------------------------------------------- bracket debug

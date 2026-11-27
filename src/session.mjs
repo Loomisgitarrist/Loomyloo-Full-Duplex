@@ -6,6 +6,8 @@
  * bracket-targeting vocabulary, then writes the instructions around them.
  */
 
+import { renderTemplate } from './prompts.mjs';
+
 const LIVE_MODEL_DEFAULT = process.env.GPT_LIVE_MODEL || 'gpt-live-1';
 const BACKEND_MODEL_DEFAULT = process.env.GPT_LIVE_BACKEND_MODEL || 'gpt-6-luna';
 const VOICE_DEFAULT = process.env.LIVE_VOICE || 'marin';
@@ -133,7 +135,50 @@ export function buildTools(actions) {
  * Written to Loomis's rule for prompts: behaviour and purpose first, the never-speak
  * rule as its own sentence, every target with its value shape, and the anti-patterns named.
  */
-export function buildInstructions({ page, language, actions, context, persona, extraInstructions }) {
+/**
+ * The variables a TEXT-FILE prompt can use. Kept in one place so a template and the built-in
+ * prompt always mean the same thing by {{actions}} and {{targets}}.
+ */
+export function templateVars({ page, language, actions, context, persona }) {
+  const lang = String(language || 'en').toLowerCase();
+  const langLine = lang === 'de'
+    ? 'Sprich Deutsch. Halte dich kurz.'
+    : `Speak ${lang === 'en' ? 'English' : 'the language the user speaks to you in'}. Keep turns short.`;
+
+  const toolLines = actions.length
+    ? actions.map((a) => `- ${actionSignature(a)} — ${a.description}`).join('\n')
+    : '- (this page registered no actions — you can only talk)';
+
+  const targetLines = actions.length
+    ? actions.map((a) => {
+        const noValue = a.value === 'no value' || !a.value;
+        return noValue
+          ? `  [${a.target}]   (no value — the mark stands alone)`
+          : `  [${a.target}] some text   — the value behind the mark lands in: ${a.description}`;
+      }).join('\n')
+    : '  (none)';
+
+  let contextBlock = '';
+  if (context && typeof context === 'object') {
+    try { contextBlock = JSON.stringify(context).slice(0, LIMITS.maxContextJson); } catch (e) {}
+  }
+
+  return {
+    page: String(page || 'this app').slice(0, 80),
+    language_line: langLine,
+    actions: toolLines,
+    targets: targetLines,
+    context: contextBlock || '(no screen state was sent)',
+    persona: persona ? `## Who you are\n${String(persona).slice(0, LIMITS.maxPersona)}` : ''
+  };
+}
+
+export function buildInstructions({ page, language, actions, context, persona, extraInstructions, promptTemplate }) {
+  // A text-file prompt wins outright: Loomis writes it, the server only fills the holes.
+  if (promptTemplate && typeof promptTemplate === 'string' && promptTemplate.trim()) {
+    return renderTemplate(promptTemplate, templateVars({ page, language, actions, context, persona })).trim();
+  }
+
   const lang = String(language || 'en').toLowerCase();
   const langLine = lang === 'de'
     ? 'Sprich Deutsch. Halte dich kurz.'

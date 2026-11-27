@@ -16,6 +16,7 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY package.json ./
 COPY index.mjs ./
 COPY src ./src
+COPY prompts ./prompts
 
 # never run the web server as root inside the container
 RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
