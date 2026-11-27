@@ -90,7 +90,7 @@ session rate limit.
 | `GPT_LIVE_MODEL` | `gpt-live-1` | the voice |
 | `GPT_LIVE_BACKEND_MODEL` | `gpt-6-luna` | the reasoner + tool chooser |
 | `LIVE_VOICE` | `marin` | |
-| `SESSION_LIMIT_PER_HOUR` | `40` | per IP, sessions only |
+| `SESSION_LIMIT_PER_HOUR` | `100` | per IP, sessions only |
 
 ## Run
 

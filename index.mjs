@@ -31,7 +31,7 @@
  *   GPT_LIVE_BACKEND_MODEL  default gpt-6-luna
  *   LIVE_VOICE              default marin
  *   ALLOWED_ORIGINS         extra origins, comma separated (loomyloo.app is always allowed)
- *   SESSION_LIMIT_PER_HOUR  default 40 per IP
+ *   SESSION_LIMIT_PER_HOUR  default 100 per IP
  */
 
 import express from 'express';
@@ -43,7 +43,7 @@ import { buildVocabulary, parseMarks, splitIncomplete } from './src/bracket.mjs'
 
 const OPENAI_LIVE_SESSIONS_URL = 'https://api.openai.com/v1/live/sessions';
 const PORT = Number(process.env.PORT || 8080);
-const SESSION_LIMIT = Number(process.env.SESSION_LIMIT_PER_HOUR || 40);
+const SESSION_LIMIT = Number(process.env.SESSION_LIMIT_PER_HOUR || 100);
 
 const app = express();
 app.set('trust proxy', true);
