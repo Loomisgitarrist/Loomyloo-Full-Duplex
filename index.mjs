@@ -110,6 +110,41 @@ app.get('/health', (req, res) => {
   });
 });
 
+// ---------------------------------------------------------------- landing
+// Opening the bare domain should not answer 404 — Loomis checks the URL first.
+app.get('/', (req, res) => {
+  const d = defaults();
+  const running = Math.round((Date.now() - startedAt) / 1000);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loomyloo Full-Duplex</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#08080a;color:#e8e8ee;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:48px 24px;max-width:760px;margin:0 auto}
+h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:.02em}
+p.sub{color:#8b8b96;margin:0 0 28px;font-size:.9rem}
+.badge{display:inline-flex;align-items:center;gap:8px;background:${process.env.OPENAI_API_KEY ? 'rgba(34,120,76,.18)' : 'rgba(140,40,40,.18)'};border:1px solid ${process.env.OPENAI_API_KEY ? 'rgba(110,231,160,.4)' : 'rgba(255,120,120,.4)'};color:${process.env.OPENAI_API_KEY ? '#8de0ae' : '#ff9b9b'};border-radius:999px;padding:5px 12px;font-size:.78rem;margin-bottom:24px}
+table{width:100%;border-collapse:collapse;font-size:.86rem}
+td{padding:9px 0;border-bottom:1px solid #1b1b20;vertical-align:top}
+td:first-child{color:#8de0ae;white-space:nowrap;padding-right:18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem}
+code{background:#131318;padding:1px 6px;border-radius:4px;font-size:.82em}
+.foot{margin-top:26px;color:#63636e;font-size:.78rem}
+</style></head><body>
+<h1>Loomyloo Full-Duplex</h1>
+<p class="sub">The shared voice layer. Any page sends its SDP offer and its action list; the agent talks and acts.</p>
+<div class="badge">${process.env.OPENAI_API_KEY ? '● OpenAI key present' : '● No OPENAI_API_KEY — sessions disabled'} · ${running}s up</div>
+<table>
+<tr><td>GET /health</td><td>keys wired, models, uptime, limits</td></tr>
+<tr><td>GET /api/live/config</td><td>defaults and the ${VOICES.length} accepted voices</td></tr>
+<tr><td>POST /api/live/instructions</td><td>build the prompts and the tool list without calling OpenAI</td></tr>
+<tr><td>POST /api/live/session</td><td>the SDP exchange — <code>{ sdp, page, actions, context }</code></td></tr>
+<tr><td>POST /api/live/bracket/parse</td><td>parse marks against a vocabulary</td></tr>
+</table>
+<p class="foot">live model <code>${d.liveModel}</code> · backend <code>${d.backendModel}</code> · voice <code>${d.voice}</code> · ${SESSION_LIMIT} sessions per IP per hour</p>
+</body></html>`);
+});
+
 app.get('/api/live/config', (req, res) => {
   res.json({ success: true, ...defaults() });
 });
