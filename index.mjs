@@ -50,27 +50,19 @@ app.set('trust proxy', true);
 app.use(express.json({ limit: '2mb' }));
 
 // ---------------------------------------------------------------- CORS
-const ORIGIN_RE = /^https?:\/\/([a-z0-9-]+\.)*loomyloo\.app(:\d+)?$/i;
-const EXTRA_ORIGINS = String(process.env.ALLOWED_ORIGINS || '')
-  .split(',').map((s) => s.trim()).filter(Boolean);
-
-function originAllowed(origin) {
-  if (!origin) return true;                       // curl, file://, server-to-server
-  if (origin === 'null') return true;             // a local file opened in the browser
-  if (ORIGIN_RE.test(origin)) return true;
-  if (EXTRA_ORIGINS.includes(origin)) return true;
-  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
-  return false;
-}
-
+// Wide open on purpose: these pages are opened from file://, from localhost, from
+// whatever subdomain, and from other machines on the tailnet. Any origin, any header,
+// any method. Nothing here is authenticated — the session route is guarded by the per-IP
+// rate limit instead.
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && originAllowed(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Full-Duplex');
+  res.setHeader('Access-Control-Allow-Origin', origin || '*');
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,HEAD,POST,PUT,PATCH,DELETE,OPTIONS');
+  const askedHeaders = req.headers['access-control-request-headers'];
+  res.setHeader('Access-Control-Allow-Headers', askedHeaders || '*');
+  res.setHeader('Access-Control-Expose-Headers', '*');
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
   res.setHeader('Access-Control-Max-Age', '86400');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();

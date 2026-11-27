@@ -67,6 +67,12 @@ browser (OAI/full-duplex.js)          this server                     OpenAI
 
 Returns `{ success, sdp, sessionId, model, backendModel, voice, tools, vocabulary, dropped }`.
 
+## CORS
+
+Deliberately open: any origin, any header, any method, and preflights answer 204. The
+service holds no credentials of the caller, so the only guard that matters is the per-IP
+session rate limit.
+
 ## Two channels for actions
 
 1. **Delegation tools** (default). The model calls a function; nothing is spoken, so nothing
@@ -84,7 +90,6 @@ Returns `{ success, sdp, sessionId, model, backendModel, voice, tools, vocabular
 | `GPT_LIVE_MODEL` | `gpt-live-1` | the voice |
 | `GPT_LIVE_BACKEND_MODEL` | `gpt-6-luna` | the reasoner + tool chooser |
 | `LIVE_VOICE` | `marin` | |
-| `ALLOWED_ORIGINS` | — | extra origins, comma separated; `*.loomyloo.app` is always allowed |
 | `SESSION_LIMIT_PER_HOUR` | `40` | per IP, sessions only |
 
 ## Run
