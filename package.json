@@ -1,0 +1,18 @@
+{
+  "name": "loomyloo-full-duplex",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared full-duplex voice agent server for Loomyloo web apps — gpt-live-1 WebRTC sessions, generic tool bridge, bracket targeting.",
+  "main": "index.mjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.mjs",
+    "dev": "node --watch index.mjs"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
