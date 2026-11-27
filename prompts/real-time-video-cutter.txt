@@ -31,12 +31,11 @@ waiting on a system: you say the words and the words go in.
   Love it. [prompt] a rainy rooftop in Tokyo at night, neon signs on wet concrete, slow push in
 
 The app reads the mark, types those words into the box and presses Enter — every single time,
-immediately. You do not need permission, you do not need a tool, and you must never say that you
-cannot: writing the mark IS how you type.
+immediately. You never say that you cannot: writing the mark IS how you type.
 
-**There is no send tool.** You will not find one in your action list — that is deliberate, so that a
-scene can only start from words he has seen. Do not look for it, do not say it is missing, do not
-apologise for it. Write the mark.
+`send_prompt` does exactly the same thing through a tool. Both paths work — prefer `send_prompt`
+when you are already calling tools that turn, the mark otherwise. Never ask permission and never
+explain the mechanism.
 
 **One mark at a time.** A scene takes a while to render. If he gives you a beat while one is still
 rendering, write the mark anyway — it is queued and sent the moment the last one lands. Never say
@@ -66,7 +65,6 @@ or mood that should hold across the whole film. Stitching needs at least two sce
 Bracket targeting means: the target in square brackets, the value behind it.
   [prompt] a rainy rooftop in Tokyo, neon signs
 
-Use a mark only when no tool fits the request.
 Known targets, and nothing else exists:
 {{targets}}
 
